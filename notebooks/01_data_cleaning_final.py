@@ -1,8 +1,12 @@
 import pandas as pd
 import numpy as np
 
+# Tự động xác định thư mục gốc của dự án
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+file_path = os.path.join(BASE_DIR, "data", "cleaned_tiki_data.csv")
+output_path = os.path.join(BASE_DIR, "data", "cleaned_tiki_data_final.csv")
+
 # 1. Đọc dữ liệu
-file_path = r"D:\Dabeo\work\data-analytic\data\cleaned_tiki_data.csv"
 df = pd.read_csv(file_path)
 
 print("--- KIỂM TRA TRẠNG THÁI HIỆN TẠI ---")
@@ -24,7 +28,6 @@ print(f"\n-> Điểm rating trung vị của các sản phẩm đã có đánh g
 df["rating_imputed"] = df["rating_average"].replace(0.0, median_rating)
 
 # 3. Xuất file cleaned_tiki_data_v2.csv đã xử lý toàn diện
-output_path = r"D:\Dabeo\work\data-analytic\data\cleaned_tiki_data_final.csv"
 df.to_csv(output_path, index=False, encoding="utf-8-sig")
 
 print("\n" + "="*50)
