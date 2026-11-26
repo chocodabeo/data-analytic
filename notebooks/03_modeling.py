@@ -6,12 +6,13 @@ from sklearn.dummy import DummyRegressor
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import GridSearchCV, train_test_split
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 # 1. Đọc dữ liệu đã làm sạch
-data_path = r"D:\Dabeo\work\data-analytic\data\cleaned_tiki_data_final.csv"
-output_img_dir = r"D:\Dabeo\work\data-analytic\images"
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+data_path = os.path.join(BASE_DIR, "data", "cleaned_tiki_data_final.csv")
+output_img_dir = os.path.join(BASE_DIR, "images")
 os.makedirs(output_img_dir, exist_ok=True)
 
 df = pd.read_csv(data_path)
@@ -94,22 +95,45 @@ baseline_model.fit(X_train_proc, y_train)
 y_pred_base = baseline_model.predict(X_test_proc)
 evaluate_model("Baseline (Median)", y_test, y_pred_base, y_test_raw)
 
-# Mô hình 2: Hồi quy Ridge (Linear Regression chuẩn hóa)
-print("[2/3] Đang chạy mô hình Ridge Regression...")
-ridge_model = Ridge(alpha=1.0)
-ridge_model.fit(X_train_proc, y_train)
-y_pred_ridge = ridge_model.predict(X_test_proc)
-evaluate_model("Ridge Regression", y_test, y_pred_ridge, y_test_raw)
-
-# Mô hình 3: Random Forest Regressor
-print("[3/3] Đang chạy Random Forest Regressor (n_estimators=100)...")
-rf_model = RandomForestRegressor(
-    n_estimators=100, max_depth=15, random_state=42, n_jobs=-1
+# Mô hình 2: Hồi quy Ridge + Tuning tham số alpha
+print("[2/3] Đang tinh chỉnh tham số (GridSearchCV) cho Ridge Regression...")
+ridge_grid = GridSearchCV(
+    Ridge(),
+    param_grid={"alpha": [0.1, 1.0, 10.0, 50.0, 100.0]},
+    cv=3,
+    scoring="r2",
+    n_jobs=-1,
 )
-rf_model.fit(X_train_proc, y_train)
+ridge_grid.fit(X_train_proc, y_train)
+best_ridge = ridge_grid.best_estimator_
+print(f"   -> Tham số tối ưu Ridge: {ridge_grid.best_params_} (CV R2 = {ridge_grid.best_score_:.4f})")
+y_pred_ridge = best_ridge.predict(X_test_proc)
+evaluate_model(
+    f"Ridge Regression (alpha={ridge_grid.best_params_['alpha']})",
+    y_test,
+    y_pred_ridge,
+    y_test_raw,
+)
+
+# Mô hình 3: Random Forest Regressor + Tuning tham số cơ bản
+print("[3/3] Đang tinh chỉnh tham số (GridSearchCV) cho Random Forest Regressor...")
+rf_grid = GridSearchCV(
+    RandomForestRegressor(random_state=42, n_jobs=-1),
+    param_grid={
+        "n_estimators": [100, 150],
+        "max_depth": [12, 15, 20],
+        "min_samples_split": [2, 5],
+    },
+    cv=3,
+    scoring="r2",
+    n_jobs=-1,
+)
+rf_grid.fit(X_train_proc, y_train)
+rf_model = rf_grid.best_estimator_
+print(f"   -> Tham số tối ưu Random Forest: {rf_grid.best_params_} (CV R2 = {rf_grid.best_score_:.4f})")
 y_pred_rf = rf_model.predict(X_test_proc)
 y_pred_rf_raw = evaluate_model(
-    "Random Forest Regressor", y_test, y_pred_rf, y_test_raw
+    "Random Forest Regressor (Tuned)", y_test, y_pred_rf, y_test_raw
 )
 
 # In bảng so sánh kết quả
@@ -120,11 +144,8 @@ print("=" * 65)
 print(results_df.to_string(index=False))
 
 # Lưu bảng kết quả ra file csv nộp kèm
-results_df.to_csv(
-    r"D:\Dabeo\work\data-analytic\data\model_results_comparison.csv",
-    index=False,
-    encoding="utf-8-sig",
-)
+results_csv_path = os.path.join(BASE_DIR, "data", "model_results_comparison.csv")
+results_df.to_csv(results_csv_path, index=False, encoding="utf-8-sig")
 
 # ==========================================
 # 7. TRÍCH XUẤT ĐỘ QUAN TRỌNG CỦA ĐẶC TRƯNG (FEATURE IMPORTANCE)

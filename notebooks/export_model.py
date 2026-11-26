@@ -1,3 +1,4 @@
+import os
 import joblib
 import numpy as np
 import pandas as pd
@@ -5,8 +6,12 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
+# Tự động xác định đường dẫn gốc của dự án
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+data_path = os.path.join(BASE_DIR, "data", "cleaned_tiki_data_final.csv")
+model_output_path = os.path.join(BASE_DIR, "tiki_sales_model.joblib")
+
 # Đọc dữ liệu
-data_path = r"D:\Dabeo\work\data-analytic\data\cleaned_tiki_data_final.csv"
 df = pd.read_csv(data_path)
 
 numeric_features = [
@@ -42,7 +47,7 @@ X_train_proc = np.hstack([X_train_num, X_train_cat])
 
 # Huấn luyện mô hình tối ưu
 rf_model = RandomForestRegressor(
-    n_estimators=100, max_depth=15, random_state=42, n_jobs=-1
+    n_estimators=100, max_depth=12, random_state=42, n_jobs=-1
 )
 rf_model.fit(X_train_proc, y_train)
 
@@ -55,5 +60,5 @@ artifacts = {
     "categorical_features": categorical_features,
 }
 
-joblib.dump(artifacts, r"D:\Dabeo\work\data-analytic\tiki_sales_model.joblib")
-print("✅ Đã xuất mô hình thành công: tiki_sales_model.joblib")
+joblib.dump(artifacts, model_output_path)
+print(f"✅ Đã xuất mô hình thành công: {model_output_path}")
