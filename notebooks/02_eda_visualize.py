@@ -178,7 +178,6 @@ corr_cols = [
     "discount_amount",
     "rating_imputed",
     "review_count",
-    "favourite_count",
     "number_of_images",
     "quantity_sold",
     "log_quantity_sold",
