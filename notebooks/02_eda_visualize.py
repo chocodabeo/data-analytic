@@ -8,12 +8,13 @@ import seaborn as sns
 sns.set_theme(style="whitegrid")
 plt.rcParams["font.sans-serif"] = "DejaVu Sans"
 
-# 1. Tạo thư mục lưu hình ảnh báo cáo nếu chưa có
-output_img_dir = r"D:\Dabeo\work\data-analytic\images"
+# 1. Tự động xác định thư mục gốc của dự án
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+output_img_dir = os.path.join(BASE_DIR, "images")
 os.makedirs(output_img_dir, exist_ok=True)
 
 # 2. Đọc dữ liệu sạch
-data_path = r"D:\Dabeo\work\data-analytic\data\cleaned_tiki_data_final.csv"
+data_path = os.path.join(BASE_DIR, "data", "cleaned_tiki_data_final.csv")
 df = pd.read_csv(data_path)
 
 print(f"📊 Đang tiến hành EDA trên {len(df)} dòng dữ liệu...")
@@ -177,7 +178,6 @@ corr_cols = [
     "discount_amount",
     "rating_imputed",
     "review_count",
-    "favourite_count",
     "number_of_images",
     "quantity_sold",
     "log_quantity_sold",
